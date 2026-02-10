@@ -75,7 +75,7 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 `}>
                   {opt.label}
                 </div>
-                <span className={`text-sm leading-relaxed ${isSelected ? 'text-[#003d71] font-bold' : 'text-slate-600 font-medium'}`}>
+                <span className={`text-sm leading-relaxed highlightable-container ${isSelected ? 'text-[#003d71] font-bold' : 'text-slate-600 font-medium'}`}>
                   {opt.text}
                 </span>
               </div>
@@ -116,7 +116,7 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           {question.id}
         </div>
         <div className="flex-grow">
-          <p className="text-slate-800 font-bold leading-relaxed text-base mb-2">{question.questionText}</p>
+          <p className="text-slate-800 font-bold leading-relaxed text-base mb-2 highlightable-container">{question.questionText}</p>
           
           {renderOptions()}
           
@@ -129,7 +129,7 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 <span className="w-1.5 h-1.5 rounded-full bg-[#003d71]"></span>
                 Marking Logic
               </p>
-              <p className="text-sm text-slate-700 leading-relaxed italic">{question.explanation}</p>
+              <p className="text-sm text-slate-700 leading-relaxed italic highlightable-container">{question.explanation}</p>
             </div>
           )}
         </div>

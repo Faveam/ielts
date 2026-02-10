@@ -20,16 +20,86 @@ const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('setup');
   const [currentPassageIdx, setCurrentPassageIdx] = useState(0);
 
+  // Context Menu State
+  const [contextMenu, setContextMenu] = useState<{ x: number, y: number, visible: boolean }>({ x: 0, y: 0, visible: false });
+  const lastSelection = useRef<Selection | null>(null);
+
   const questionRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const paragraphRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const passageContainerRef = useRef<HTMLDivElement>(null);
 
-  // Fix: Added missing updateAnswer function to handle user input updates
+  // Global click listener to close context menu
+  useEffect(() => {
+    const handleClick = () => {
+      if (contextMenu.visible) setContextMenu(prev => ({ ...prev, visible: false }));
+    };
+    window.addEventListener('click', handleClick);
+    return () => window.removeEventListener('click', handleClick);
+  }, [contextMenu.visible]);
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    const selection = window.getSelection();
+    // Only show menu if there is a selection or if clicking on a highlight
+    const isHighlight = (e.target as HTMLElement).classList.contains('ielts-highlight');
+    
+    if ((selection && selection.toString().trim().length > 0) || isHighlight) {
+      e.preventDefault();
+      lastSelection.current = selection;
+      setContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        visible: true
+      });
+    } else {
+      setContextMenu(prev => ({ ...prev, visible: false }));
+    }
+  };
+
+  const applyHighlight = () => {
+    const selection = lastSelection.current;
+    if (!selection || selection.rangeCount === 0) return;
+    
+    const range = selection.getRangeAt(0);
+    const span = document.createElement('mark');
+    span.className = 'ielts-highlight';
+    
+    try {
+      range.surroundContents(span);
+      // Ensure we can clear it by right-clicking it too
+      span.oncontextmenu = (e) => {
+        // Just let the global context menu handle it
+      };
+    } catch (e) {
+      console.warn("Could not highlight complex selection");
+    }
+
+    selection.removeAllRanges();
+    setContextMenu(prev => ({ ...prev, visible: false }));
+  };
+
+  const clearHighlight = () => {
+    const selection = lastSelection.current;
+    if (selection && selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        const container = range.commonAncestorContainer;
+        const highlightElement = (container.nodeType === 3 ? container.parentElement : container) as HTMLElement;
+        
+        if (highlightElement?.classList.contains('ielts-highlight')) {
+            const parent = highlightElement.parentNode;
+            while (highlightElement.firstChild) {
+                parent?.insertBefore(highlightElement.firstChild, highlightElement);
+            }
+            parent?.removeChild(highlightElement);
+            parent?.normalize();
+        }
+    }
+    setContextMenu(prev => ({ ...prev, visible: false }));
+  };
+
   const updateAnswer = (id: number, val: string) => {
     setUserAnswers(prev => ({ ...prev, [id]: val }));
   };
 
-  // Fix: Added missing calculateScore function to compare user answers against correct ones
   const calculateScore = () => {
     if (!examData) return 0;
     let score = 0;
@@ -46,12 +116,9 @@ const App: React.FC = () => {
     return score;
   };
 
-  // Fix: Added missing getIELTSBand function to map raw scores to IELTS bands
   const getIELTSBand = (score: number) => {
     if (!examData || examData.totalQuestions === 0) return 0;
-    // Scaled to 40 questions for standard Academic Reading band mapping
     const scaledScore = (score / examData.totalQuestions) * 40;
-    
     if (scaledScore >= 39) return 9.0;
     if (scaledScore >= 37) return 8.5;
     if (scaledScore >= 35) return 8.0;
@@ -63,11 +130,7 @@ const App: React.FC = () => {
     if (scaledScore >= 15) return 5.0;
     if (scaledScore >= 13) return 4.5;
     if (scaledScore >= 10) return 4.0;
-    if (scaledScore >= 6) return 3.5;
-    if (scaledScore >= 4) return 3.0;
-    if (scaledScore >= 2) return 2.5;
-    if (scaledScore >= 1) return 1.0;
-    return 0;
+    return 3.0;
   };
 
   useEffect(() => {
@@ -192,14 +255,14 @@ const App: React.FC = () => {
     return paragraphs.map((para, i) => {
       const letter = String.fromCharCode(65 + i);
       return (
-        <div key={i} ref={el => paragraphRefs.current[letter] = el} className="mb-12 flex gap-8 group transition-all duration-1000 rounded-3xl p-6 border-2 border-transparent hover:border-slate-100 hover:bg-slate-50/30">
+        <div key={i} ref={el => { paragraphRefs.current[letter] = el; }} className="mb-12 flex gap-8 group transition-all duration-1000 rounded-3xl p-6 border-2 border-transparent hover:border-slate-100 hover:bg-slate-50/30">
           <div className="flex flex-col items-center gap-2 pt-2">
             <span className="font-black text-[#003d71] text-sm opacity-30 group-hover:opacity-100 transition-opacity">
               {letter}
             </span>
             <div className="w-1 h-full bg-slate-100 rounded-full group-hover:bg-[#003d71]/20 transition-all duration-500"></div>
           </div>
-          <p className="text-slate-800 leading-[2.1] text-xl font-serif tracking-tight whitespace-pre-wrap flex-1">{para.trim()}</p>
+          <p onContextMenu={handleContextMenu} className="text-slate-800 leading-[2.1] text-xl font-serif tracking-tight whitespace-pre-wrap flex-1 highlightable-container">{para.trim()}</p>
         </div>
       );
     });
@@ -240,14 +303,6 @@ const App: React.FC = () => {
                     />
                     <span className="text-xs font-bold text-slate-400">MIN</span>
                   </div>
-                </div>
-                <div className="space-y-2 max-h-40 overflow-y-auto custom-scrollbar">
-                  {selectedFiles.map((f, i) => (
-                    <div key={i} className="text-[10px] font-black text-slate-400 truncate flex items-center gap-3 bg-slate-50 p-2 rounded-lg">
-                      <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                      {f.name}
-                    </div>
-                  ))}
                 </div>
                 <button onClick={processFiles} className="w-full bg-[#003d71] text-white py-5 rounded-2xl font-black hover:bg-black transition-all shadow-xl shadow-blue-900/10 active:scale-[0.98]">Begin Full Assessment</button>
               </div>
@@ -363,6 +418,29 @@ const App: React.FC = () => {
         customButtonLabel={isReview ? "Back to Scoring" : "Complete Test"}
       />
       
+      {/* Professional IELTS Context Menu */}
+      {contextMenu.visible && (
+        <div 
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          className="fixed z-[9999] bg-slate-900 shadow-2xl rounded-xl overflow-hidden py-1 border border-white/10 context-menu-enter min-w-[120px]"
+        >
+          <button 
+            onClick={applyHighlight}
+            className="w-full px-4 py-2 text-left text-white text-[11px] font-bold uppercase tracking-widest hover:bg-white/10 flex items-center gap-3 transition-colors"
+          >
+            <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+            Highlight
+          </button>
+          <button 
+            onClick={clearHighlight}
+            className="w-full px-4 py-2 text-left text-white text-[11px] font-bold uppercase tracking-widest hover:bg-white/10 flex items-center gap-3 transition-colors border-t border-white/5"
+          >
+            <div className="w-3 h-3 rounded-full border border-white/30"></div>
+            Clear
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-1 overflow-hidden relative">
         <div className="w-24 bg-slate-50 border-r border-slate-200 flex flex-col items-center py-8 overflow-y-auto custom-scrollbar gap-4 shadow-inner">
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] mb-4">Nav</p>
@@ -408,9 +486,9 @@ const App: React.FC = () => {
                </div>
             </div>
             
-            <div className="space-y-12 pb-32">
+            <div onContextMenu={handleContextMenu} className="space-y-12 pb-32">
               {currentPassage?.questions.map((q) => (
-                <div key={q.id} ref={el => questionRefs.current[q.id] = el}>
+                <div key={q.id} ref={el => { questionRefs.current[q.id] = el; }}>
                   <QuestionRenderer 
                     question={q} 
                     userAnswer={userAnswers[q.id] || ''}
