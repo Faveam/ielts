@@ -1,0 +1,5 @@
+{
+  "name": "IELTS Reading Pro - Exam Simulator",
+  "description": "A high-fidelity IELTS Reading exam simulator that converts PDF materials into interactive computer-delivered IELTS tests using AI.",
+  "requestFramePermissions": []
+}
