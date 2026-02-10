@@ -20,7 +20,6 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   const renderOptions = () => {
     let optionsToRender: { label: string; text?: string }[] = [];
 
-    // Handle Matching Headings and Matching Information
     if (question.type === QuestionType.MATCHING_INFORMATION || question.type === QuestionType.MATCHING_HEADINGS) {
       if (question.options && question.options.length > 0) {
         optionsToRender = question.options.map((opt, idx) => ({
@@ -28,7 +27,6 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           text: opt
         }));
       } else {
-        // Fallback for Information Matching: Paragraph Letters
         optionsToRender = Array.from({ length: paragraphCount }, (_, i) => ({
           label: String.fromCharCode(65 + i),
           text: `Paragraph ${String.fromCharCode(65 + i)}`
@@ -109,8 +107,33 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     );
   };
 
+  const typeLabels: Record<QuestionType, string> = {
+    [QuestionType.MULTIPLE_CHOICE]: 'Multiple Choice',
+    [QuestionType.TRUE_FALSE_NOT_GIVEN]: 'True / False / Not Given',
+    [QuestionType.YES_NO_NOT_GIVEN]: 'Yes / No / Not Given',
+    [QuestionType.MATCHING_HEADINGS]: 'Matching Headings',
+    [QuestionType.MATCHING_INFORMATION]: 'Matching Information',
+    [QuestionType.SENTENCE_COMPLETION]: 'Sentence Completion',
+    [QuestionType.SUMMARY_COMPLETION]: 'Summary Completion',
+    [QuestionType.FLOW_CHART_COMPLETION]: 'Flow Chart Completion',
+  };
+
   return (
-    <div className={`bg-white p-8 rounded-3xl border-2 transition-all ${isReviewMode ? 'border-slate-300' : 'border-slate-100 hover:border-slate-200 hover:shadow-xl'}`}>
+    <div className={`bg-white p-8 rounded-3xl border-2 transition-all overflow-hidden ${isReviewMode ? 'border-slate-300' : 'border-slate-100 hover:border-slate-200 hover:shadow-xl'}`}>
+      {/* Question Type & Instruction Header */}
+      <div className="mb-6 -mx-8 -mt-8 p-6 bg-slate-50 border-b border-slate-100">
+        <div className="flex items-center gap-3 mb-3">
+          <span className="bg-[#003d71] text-white text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest">
+            {typeLabels[question.type]}
+          </span>
+        </div>
+        {question.instruction && (
+          <p className="text-slate-600 text-xs font-black italic leading-relaxed highlightable-container">
+            {question.instruction}
+          </p>
+        )}
+      </div>
+
       <div className="flex gap-6">
         <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm text-white shadow-lg ${isReviewMode ? 'bg-slate-800' : 'bg-[#003d71]'}`}>
           {question.id}
@@ -122,9 +145,6 @@ const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           
           {isReviewMode && question.explanation && (
             <div className="mt-8 p-5 bg-[#003d71]/5 rounded-2xl border-l-8 border-[#003d71] relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-2 opacity-5">
-                 <svg className="w-12 h-12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-              </div>
               <p className="text-[10px] font-black uppercase text-[#003d71] tracking-widest mb-2 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#003d71]"></span>
                 Marking Logic

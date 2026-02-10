@@ -7,16 +7,17 @@ export const processIELTSPdf = async (base64Pdf: string): Promise<ExamData> => {
   const model = "gemini-3-flash-preview";
   
   const prompt = `
-    You are an expert IELTS digitizer. Your goal is to extract ONE complete reading passage and its associated questions, answers, and EXPLANATIONS from the provided PDF.
+    You are an expert IELTS digitizer. Your goal is to extract ONE complete reading passage and its associated questions, instructions, answers, and EXPLANATIONS from the provided PDF.
 
     EXTRACTION RULES:
-    1. PASSAGE FORMATTING: Extract the full passage. CRITICAL: Preserve paragraph breaks using double newlines (\n\n). Each block of text separated by \n\n will be treated as Paragraph A, B, C, etc.
-    2. QUESTION TYPES:
-       - MATCHING_HEADINGS: You MUST extract the list of headings from the PDF as "options". The "correctAnswer" should be the Heading Number or Heading Text corresponding to a specific paragraph.
-       - MATCHING_INFORMATION: The "options" should be the paragraph letters (A, B, C...).
-       - MULTIPLE_CHOICE: Extract the options A, B, C, D.
-    3. MAPPING: For EVERY question, identify the specific paragraph letter (A, B, C...) where the answer is found and set it in "relatedParagraphLetter".
-    4. ANALYSIS: Extract the answer key and explanations from the end of the PDF. Match each explanation to its question.
+    1. PASSAGE FORMATTING: Extract the full passage. CRITICAL: Preserve paragraph breaks using double newlines (\n\n).
+    2. INSTRUCTIONS: For every question group, extract the specific task instructions (e.g., "Questions 1-5: Choose the correct heading...", "Write NO MORE THAN TWO WORDS"). This MUST be captured in the "instruction" field for each question.
+    3. QUESTION TYPES:
+       - MATCHING_HEADINGS: Extract the list of headings as "options".
+       - MATCHING_INFORMATION: Options should be paragraph letters.
+       - MULTIPLE_CHOICE: Extract options A, B, C, D.
+    4. MAPPING: Identify the specific paragraph letter (A, B, C...) for "relatedParagraphLetter".
+    5. ANALYSIS: Extract the answer key and explanations.
     
     Format the output strictly as JSON.
   `;
@@ -41,13 +42,14 @@ export const processIELTSPdf = async (base64Pdf: string): Promise<ExamData> => {
                     type: Type.STRING, 
                     enum: Object.values(QuestionType) 
                   },
+                  instruction: { type: Type.STRING, description: "The specific instruction for this question group (e.g. Write NO MORE THAN TWO WORDS)" },
                   questionText: { type: Type.STRING },
-                  options: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Headings for Matching Headings, or Paragraph Letters for Matching Info" },
+                  options: { type: Type.ARRAY, items: { type: Type.STRING } },
                   correctAnswer: { type: Type.STRING },
                   explanation: { type: Type.STRING },
-                  relatedParagraphLetter: { type: Type.STRING, description: "The letter (A, B, C...) of the paragraph containing the answer" }
+                  relatedParagraphLetter: { type: Type.STRING }
                 },
-                required: ["id", "type", "questionText", "correctAnswer", "explanation"]
+                required: ["id", "type", "questionText", "correctAnswer", "explanation", "instruction"]
               }
             }
           },

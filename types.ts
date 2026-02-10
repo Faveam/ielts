@@ -13,6 +13,7 @@ export enum QuestionType {
 export interface Question {
   id: number;
   type: QuestionType;
+  instruction?: string; // e.g., "Questions 1-5: Do the following statements agree..."
   questionText: string;
   options?: string[]; // For MCQ or Matching lists
   correctAnswer: string;
